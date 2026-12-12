@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "925998178521",
+    "project_id": "stricklyy",
+    "storage_bucket": "stricklyy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925998178521:android:f4da40142ef05c93329ec8",
+        "android_client_info": {
+          "package_name": "com.example.strickly"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6xPwh2bQ0UsiI09PIgwdmeTgGQhE8HDk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
