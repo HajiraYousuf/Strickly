@@ -1,9 +1,26 @@
 
 import 'package:flutter/material.dart';
+
+import '../features/home/home_screen.dart';
 import 'theme/app_theme.dart';
 
-class StricklyApp extends StatelessWidget {
+class StricklyApp extends StatefulWidget {
   const StricklyApp({super.key});
+
+  @override
+  State<StricklyApp> createState() => _StricklyAppState();
+}
+
+class _StricklyAppState extends State<StricklyApp> {
+  ThemeMode themeMode = ThemeMode.light;
+
+  void toggleTheme() {
+    setState(() {
+      themeMode = themeMode == ThemeMode.light
+          ? ThemeMode.dark
+          : ThemeMode.light;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,17 +28,10 @@ class StricklyApp extends StatelessWidget {
       title: 'Strickly',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'Welcome to Strickly',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF49365F),
-            ),
-          ),
-        ),
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
+      home: HomeScreen(
+        onToggleTheme: toggleTheme,
       ),
     );
   }
