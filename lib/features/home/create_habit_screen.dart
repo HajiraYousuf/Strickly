@@ -1532,453 +1532,859 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
     );
   }
 
- Widget buildSubtasks() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Break your habit into smaller, manageable steps.',
-        style: TextStyle(color: secondaryColor, fontSize: 11),
-      ),
-      const SizedBox(height: 12),
-
-      if (subtasks.isEmpty)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 22),
-          decoration: BoxDecoration(
-            color: fieldColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
+    Widget buildSubtasks() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Break your habit into smaller, manageable steps.',
+            style: TextStyle(color: secondaryColor, fontSize: 11),
           ),
-          child: Column(
-            children: [
-              Icon(
-                Icons.playlist_add_rounded,
-                color: secondaryColor,
-                size: 26,
-              ),
-              const SizedBox(height: 7),
-              Text(
-                'No subtasks added yet',
-                style: TextStyle(
-                  color: secondaryColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'Add small steps to make your habit easier.',
-                style: TextStyle(
-                  color: secondaryColor.withValues(alpha: .7),
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ),
+          const SizedBox(height: 12),
 
-      ...subtasks.asMap().entries.map((entry) {
-        final i = entry.key;
-        final item = entry.value;
-        final controller = item['name'] as TextEditingController;
-        final goal = item['goal'] as Map<String, dynamic>?;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 9),
-          padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
-          decoration: BoxDecoration(
-            color: fieldColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: AppColors.primary,
-                  size: 19,
-                ),
+          if (subtasks.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 22),
+              decoration: BoxDecoration(
+                color: fieldColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
               ),
-              const SizedBox(width: 10),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      controller.text.isEmpty
-                          ? 'Untitled subtask'
-                          : controller.text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.playlist_add_rounded,
+                    color: secondaryColor,
+                    size: 26,
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'No subtasks added yet',
+                    style: TextStyle(
+                      color: secondaryColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(height: 5),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Add small steps to make your habit easier.',
+                    style: TextStyle(
+                      color: secondaryColor.withValues(alpha: .7),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-                    Row(
+          ...subtasks.asMap().entries.map((entry) {
+            final i = entry.key;
+            final item = entry.value;
+            final controller = item['name'] as TextEditingController;
+            final goal = item['goal'] as Map<String, dynamic>?;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
+              decoration: BoxDecoration(
+                color: fieldColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: AppColors.primary,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: .08),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '${item['frequency']}',
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        Text(
+                          controller.text.isEmpty
+                              ? 'Untitled subtask'
+                              : controller.text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
                           ),
                         ),
-                        if (goal != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '${goal['target']} ${goal['unit']}',
-                            style: TextStyle(
-                              color: secondaryColor,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w500,
+                        const SizedBox(height: 5),
+
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: .08),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${item['frequency']}',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            if (goal != null) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                '${goal['target']} ${goal['unit']}',
+                                style: TextStyle(
+                                  color: secondaryColor,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    splashRadius: 20,
+                    onPressed: () => setState(() {
+                      (item['name'] as TextEditingController).dispose();
+                      (item['description'] as TextEditingController).dispose();
+                      subtasks.removeAt(i);
+                    }),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.danger,
+                      size: 19,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          const SizedBox(height: 7),
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: addSubtask,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text(
+                'Add subtask',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(
+                  color: AppColors.primary.withValues(alpha: .45),
+                ),
+                backgroundColor: AppColors.primary.withValues(alpha: .03),
+                minimumSize: const Size.fromHeight(42),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
                 ),
               ),
-
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                splashRadius: 20,
-                onPressed: () => setState(() {
-                  (item['name'] as TextEditingController).dispose();
-                  (item['description'] as TextEditingController).dispose();
-                  subtasks.removeAt(i);
-                }),
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppColors.danger,
-                  size: 19,
-                ),
-              ),
-            ],
-          ),
-        );
-      }),
-
-      const SizedBox(height: 7),
-
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: addSubtask,
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text(
-            'Add subtask',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            side: BorderSide(
-              color: AppColors.primary.withValues(alpha: .45),
-            ),
-            backgroundColor: AppColors.primary.withValues(alpha: .03),
-            minimumSize: const Size.fromHeight(42),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(11),
             ),
           ),
-        ),
-      ),
-    ],
-  );
-}
-  Future<void> addSubtask() async {
-    final name = TextEditingController();
-    final description = TextEditingController();
-    final target = TextEditingController();
-    final unit = TextEditingController();
-    final reminderMessage = TextEditingController();
+        ],
+      );
+    }
+    Future<void> addSubtask() async {
+      final name = TextEditingController();
+      final description = TextEditingController();
+      final target = TextEditingController();
+      final unit = TextEditingController();
+      final reminderMessage = TextEditingController();
 
-    String frequency = 'Daily';
-    String customFrequency = 'Every 2 days';
-    final Set<int> days = {0, 1, 2, 3, 4, 5, 6};
-    final Set<int> monthDates = {1};
-    bool goalOn = false;
-    bool reminderOn = false;
-    TimeOfDay reminderTime = const TimeOfDay(hour: 8, minute: 0);
+      String frequency = 'Daily';
+      String customFrequency = 'Every 2 days';
+      final Set<int> days = {0, 1, 2, 3, 4, 5, 6};
+      final Set<int> monthDates = {1};
+      bool goalOn = false;
+      bool reminderOn = false;
+      TimeOfDay reminderTime = const TimeOfDay(hour: 8, minute: 0);
 
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (ctx, refresh) => AlertDialog(
-          backgroundColor: surfaceColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(19),
-          ),
-          title: Text(
-            'New subtask',
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      final result = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (ctx, refresh) {
+            final frequencies = [
+              {'name': 'Daily', 'icon': Icons.today_rounded},
+              {'name': 'Weekly', 'icon': Icons.view_week_rounded},
+              {'name': 'Monthly', 'icon': Icons.calendar_month_rounded},
+              {'name': 'Custom', 'icon': Icons.tune_rounded},
+            ];
+
+            Widget sectionTitle(String title, {String? subtitle}) {
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  fieldLabel('SUBTASK NAME'),
-                  const SizedBox(height: 7),
-                  TextField(
-                    controller: name,
-                    autofocus: true,
-                    decoration: inputDecoration(
-                      'e.g. Read 10 pages',
-                      Icons.edit_rounded,
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .5,
                     ),
                   ),
-                  const SizedBox(height: 13),
-                  fieldLabel('DESCRIPTION'),
-                  const SizedBox(height: 7),
-                  TextField(
-                    controller: description,
-                    maxLines: 2,
-                    decoration: inputDecoration(
-                      'Optional description',
-                      Icons.notes_rounded,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  fieldLabel('FREQUENCY'),
-                  const SizedBox(height: 8),
-                  choiceChips(
-                    ['Daily', 'Weekly', 'Monthly', 'Custom'],
-                    frequency,
-                    (v) => refresh(() => frequency = v),
-                  ),
-                  if (frequency == 'Weekly') ...[
-                    const SizedBox(height: 12),
-                    fieldLabel('SELECT DAYS'),
-                    const SizedBox(height: 8),
-                    buildDialogDays(days, refresh),
-                  ],
-                  if (frequency == 'Monthly') ...[
-                    const SizedBox(height: 12),
-                    fieldLabel('SELECT MONTHLY DATES'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 5,
-                      runSpacing: 5,
-                      children: List.generate(31, (i) {
-                        final day = i + 1;
-                        final active = monthDates.contains(day);
-                        return FilterChip(
-                          label: Text('$day'),
-                          selected: active,
-                          onSelected: (v) => refresh(() {
-                            v ? monthDates.add(day) : monthDates.remove(day);
-                          }),
-                        );
-                      }),
-                    ),
-                  ],
-                  if (frequency == 'Custom') ...[
-                    const SizedBox(height: 12),
-                    fieldLabel('CUSTOM SCHEDULE'),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      value: customFrequency,
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: fieldColor,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                      ),
-                      items: [
-                        'Every 2 days',
-                        'Every 3 days',
-                        'Every 5 days',
-                        'Every week',
-                        'Every 2 weeks',
-                      ].map((v) {
-                        return DropdownMenuItem(
-                          value: v,
-                          child: Text(v),
-                        );
-                      }).toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          refresh(() => customFrequency = v);
-                        }
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  const Divider(),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'Optional target',
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
                       style: TextStyle(
-                        color: textColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    value: goalOn,
-                    onChanged: (v) => refresh(() => goalOn = v),
-                  ),
-                  if (goalOn) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: target,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Target',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: unit,
-                            decoration: const InputDecoration(
-                              labelText: 'Unit',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const Divider(),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'Subtask reminder',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    value: reminderOn,
-                    onChanged: (v) => refresh(() => reminderOn = v),
-                  ),
-                  if (reminderOn) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Reminder time',
-                        style: TextStyle(color: textColor, fontSize: 12),
-                      ),
-                      subtitle: Text(reminderTime.format(context)),
-                      trailing: const Icon(
-                        Icons.access_time_rounded,
-                        color: AppColors.primary,
-                      ),
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                          context: ctx,
-                          initialTime: reminderTime,
-                        );
-                        if (picked != null) {
-                          refresh(() => reminderTime = picked);
-                        }
-                      },
-                    ),
-                    TextField(
-                      controller: reminderMessage,
-                      decoration: const InputDecoration(
-                        labelText: 'Reminder message',
-                        hintText: 'Time to complete your subtask',
+                        color: secondaryColor,
+                        fontSize: 10,
                       ),
                     ),
                   ],
                 ],
+              );
+            }
+
+            Widget frequencySelector() {
+              return Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: fieldColor,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  children: frequencies.map((item) {
+                    final value = item['name'] as String;
+                    final icon = item['icon'] as IconData;
+                    final selected = frequency == value;
+
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => refresh(() => frequency = value),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(
+                                        alpha: .18,
+                                      ),
+                                      blurRadius: 7,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                : [],
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                icon,
+                                size: 17,
+                                color: selected
+                                    ? Colors.white
+                                    : secondaryColor,
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                value,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: selected
+                                      ? Colors.white
+                                      : secondaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              );
+            }
+
+            Widget weeklySelector() {
+              const labels = [
+                'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
+              ];
+
+              return Wrap(
+                spacing: 6,
+                runSpacing: 8,
+                children: List.generate(7, (i) {
+                  final selected = days.contains(i);
+
+                  return GestureDetector(
+                    onTap: () => refresh(() {
+                      selected ? days.remove(i) : days.add(i);
+                    }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 39,
+                      height: 39,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary
+                            : fieldColor,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.primary
+                              : borderColor,
+                        ),
+                      ),
+                      child: Text(
+                        labels[i],
+                        style: TextStyle(
+                          color: selected ? Colors.white : secondaryColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              );
+            }
+
+            Widget monthlySelector() {
+              return Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: fieldColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          '${monthDates.length} date${monthDates.length == 1 ? '' : 's'} selected',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'Select dates',
+                          style: TextStyle(
+                            color: secondaryColor,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: 31,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 7,
+                        crossAxisSpacing: 5,
+                        mainAxisSpacing: 6,
+                        childAspectRatio: 1,
+                      ),
+                      itemBuilder: (context, index) {
+                        final day = index + 1;
+                        final selected = monthDates.contains(day);
+
+                        return GestureDetector(
+                          onTap: () => refresh(() {
+                            selected
+                                ? monthDates.remove(day)
+                                : monthDates.add(day);
+                          }),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.primary
+                                  : surfaceColor,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.primary
+                                    : borderColor,
+                              ),
+                            ),
+                            child: Text(
+                              '$day',
+                              style: TextStyle(
+                                color: selected
+                                    ? Colors.white
+                                    : textColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            Widget customSelector() {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: fieldColor,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: borderColor),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: customFrequency,
+                    isExpanded: true,
+                    dropdownColor: surfaceColor,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.primary,
+                    ),
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: [
+                      'Every 2 days',
+                      'Every 3 days',
+                      'Every 5 days',
+                      'Every week',
+                      'Every 2 weeks',
+                    ].map((value) {
+                      return DropdownMenuItem(
+                        value: value,
+                        child: Text(value),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        refresh(() => customFrequency = value);
+                      }
+                    },
+                  ),
+                ),
+              );
+            }
+
+            return AlertDialog(
+              backgroundColor: surfaceColor,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (name.text.trim().isEmpty) return;
-                if (frequency == 'Weekly' && days.isEmpty) return;
-                if (frequency == 'Monthly' && monthDates.isEmpty) return;
-                if (goalOn &&
-                    (double.tryParse(target.text) == null ||
-                        unit.text.trim().isEmpty)) {
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Add subtask'),
-            ),
-          ],
+              titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 5),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              title: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.playlist_add_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'New subtask',
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Create a smaller step for your habit',
+                          style: TextStyle(
+                            color: secondaryColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      sectionTitle('SUBTASK NAME'),
+                      const SizedBox(height: 7),
+                      TextField(
+                        controller: name,
+                        autofocus: true,
+                        style: TextStyle(color: textColor, fontSize: 12),
+                        decoration: inputDecoration(
+                          'e.g. Read 10 pages',
+                          Icons.edit_rounded,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+
+                      sectionTitle('DESCRIPTION', subtitle: 'Optional'),
+                      const SizedBox(height: 7),
+                      TextField(
+                        controller: description,
+                        maxLines: 2,
+                        style: TextStyle(color: textColor, fontSize: 12),
+                        decoration: inputDecoration(
+                          'What does this step involve?',
+                          Icons.notes_rounded,
+                        ),
+                      ),
+                      const SizedBox(height: 19),
+
+                      sectionTitle(
+                        'FREQUENCY',
+                        subtitle: 'Choose when this subtask should repeat.',
+                      ),
+                      const SizedBox(height: 9),
+                      frequencySelector(),
+
+                      if (frequency == 'Weekly') ...[
+                        const SizedBox(height: 15),
+                        sectionTitle(
+                          'REPEAT ON',
+                          subtitle: 'Select one or more days.',
+                        ),
+                        const SizedBox(height: 9),
+                        weeklySelector(),
+                      ],
+
+                      if (frequency == 'Monthly') ...[
+                        const SizedBox(height: 15),
+                        sectionTitle(
+                          'MONTHLY DATES',
+                          subtitle: 'Choose the dates you want to repeat.',
+                        ),
+                        const SizedBox(height: 9),
+                        monthlySelector(),
+                      ],
+
+                      if (frequency == 'Custom') ...[
+                        const SizedBox(height: 15),
+                        sectionTitle(
+                          'CUSTOM INTERVAL',
+                          subtitle: 'Set your own repeating schedule.',
+                        ),
+                        const SizedBox(height: 9),
+                        customSelector(),
+                      ],
+
+                      const SizedBox(height: 18),
+                      Divider(color: borderColor),
+                      const SizedBox(height: 5),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Optional target',
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Set a measurable goal for this step.',
+                                  style: TextStyle(
+                                    color: secondaryColor,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: goalOn,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: (v) => refresh(() => goalOn = v),
+                          ),
+                        ],
+                      ),
+
+                      if (goalOn) ...[
+                        const SizedBox(height: 9),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: target,
+                                keyboardType: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 12,
+                                ),
+                                decoration: inputDecoration(
+                                  'e.g. 10',
+                                  Icons.flag_rounded,
+                                ).copyWith(labelText: 'Target'),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: TextField(
+                                controller: unit,
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 12,
+                                ),
+                                decoration: inputDecoration(
+                                  'e.g. pages',
+                                  Icons.straighten_rounded,
+                                ).copyWith(labelText: 'Unit'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+
+                      const SizedBox(height: 13),
+                      Divider(color: borderColor),
+                      const SizedBox(height: 5),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Subtask reminder',
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Get notified about this step.',
+                                  style: TextStyle(
+                                    color: secondaryColor,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: reminderOn,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: (v) => refresh(() => reminderOn = v),
+                          ),
+                        ],
+                      ),
+
+                      if (reminderOn) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: fieldColor,
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              'Reminder time',
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              reminderTime.format(ctx),
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            trailing: const Icon(
+                              Icons.access_time_rounded,
+                              color: AppColors.primary,
+                            ),
+                            onTap: () async {
+                              final picked = await showTimePicker(
+                                context: ctx,
+                                initialTime: reminderTime,
+                              );
+                              if (picked != null) {
+                                refresh(() => reminderTime = picked);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        TextField(
+                          controller: reminderMessage,
+                          style: TextStyle(color: textColor, fontSize: 12),
+                          decoration: inputDecoration(
+                            'Time to complete your subtask',
+                            Icons.notifications_none_rounded,
+                          ).copyWith(labelText: 'Reminder message'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: secondaryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    if (name.text.trim().isEmpty) return;
+                    if (frequency == 'Weekly' && days.isEmpty) return;
+                    if (frequency == 'Monthly' && monthDates.isEmpty) return;
+                    if (goalOn &&
+                        (double.tryParse(target.text) == null ||
+                            double.parse(target.text) <= 0 ||
+                            unit.text.trim().isEmpty)) {
+                      return;
+                    }
+                    Navigator.pop(dialogContext, true);
+                  },
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text(
+                    'Add subtask',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
-      ),
-    );
+      );
 
-    if (result == true && mounted) {
-      setState(() {
-        subtasks.add({
-          'name': TextEditingController(text: name.text.trim()),
-          'description': TextEditingController(
-            text: description.text.trim(),
-          ),
-          'frequency': frequency,
-          'customFrequency': customFrequency,
-          'days': days.toList(),
-          'monthDates': monthDates.toList(),
-          'goal': goalOn
-              ? {
-                  'target': double.tryParse(target.text),
-                  'unit': unit.text.trim(),
-                }
-              : null,
-          'reminderEnabled': reminderOn,
-          'reminderTime': reminderTime.format(context),
-          'reminderMessage': reminderMessage.text.trim(),
+      if (result == true && mounted) {
+        setState(() {
+          subtasks.add({
+            'name': TextEditingController(text: name.text.trim()),
+            'description': TextEditingController(
+              text: description.text.trim(),
+            ),
+            'frequency': frequency,
+            'customFrequency': customFrequency,
+            'days': days.toList()..sort(),
+            'monthDates': monthDates.toList()..sort(),
+            'goal': goalOn
+                ? {
+                    'target': double.tryParse(target.text),
+                    'unit': unit.text.trim(),
+                  }
+                : null,
+            'reminderEnabled': reminderOn,
+            'reminderTime': reminderTime.format(context),
+            'reminderMessage': reminderMessage.text.trim(),
+          });
         });
-      });
+      }
+
+      name.dispose();
+      description.dispose();
+      target.dispose();
+      unit.dispose();
+      reminderMessage.dispose();
     }
-
-    name.dispose();
-    description.dispose();
-    target.dispose();
-    unit.dispose();
-    reminderMessage.dispose();
-  }
-
   Widget buildDialogDays(Set<int> days, StateSetter refresh) {
     return Wrap(
       spacing: 6,
