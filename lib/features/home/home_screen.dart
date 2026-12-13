@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:strickly/features/home/create_habit_screen.dart';
+import 'package:strickly/features/home/habit_detail_screen.dart';
 import '../../app/theme/app_colors.dart';
 
 enum HabitLayout { grid, list }
@@ -219,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final newHabit = await Navigator.push<Map<String, dynamic>>(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const CreateHabitScreen(),
+                  builder: (context) => const HabitDetailScreen(),
                 ),
               );
 
@@ -766,12 +767,12 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 13),
           FilledButton.icon(
             onPressed: () async {
-              final newHabit = await Navigator.push<Map<String, dynamic>>(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CreateHabitScreen(),
-                ),
-              );
+              final newHabit = await Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (_) => const HabitDetailScreen(),
+  ),
+);
 
               if (newHabit != null) {
                 // Habit-ka cusub waxaa lagu soo celinayaa Home Screen.
