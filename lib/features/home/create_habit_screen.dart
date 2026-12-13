@@ -2,13 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 
-enum HabitType {
-  checkOff,
-  counter,
-  timer,
-  daysSince,
-  numeric,
-}
+enum HabitType { checkOff, counter, timer, daysSince, numeric }
 
 class CreateHabitScreen extends StatefulWidget {
   const CreateHabitScreen({super.key});
@@ -24,26 +18,46 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
   final unitController = TextEditingController(text: 'glasses');
   final incrementController = TextEditingController(text: '1');
   final valueController = TextEditingController();
+  final daysController = TextEditingController();
+  final goalTargetController = TextEditingController();
+  final goalUnitController = TextEditingController();
 
   HabitType selectedType = HabitType.checkOff;
-
   String selectedCategory = 'General';
-  final List<String> categories = ['General'];
+  final categories = ['General'];
 
   String selectedFrequency = 'Daily';
   final Set<int> selectedDays = {0, 1, 2, 3, 4, 5, 6};
+  final Set<int> selectedMonthDates = {1};
 
   String timerMode = 'Pomodoro';
   int workMinutes = 25;
   int breakMinutes = 5;
   int pomodoroCycles = 4;
 
+  bool advancedOpen = false;
+  DateTime startDate = DateTime.now();
+  DateTime? endDate;
+  bool useEndDate = false;
+
+  bool goalEnabled = false;
+  String priority = 'Medium';
+
+  bool reminderEnabled = false;
+  bool smartReminders = true;
+  bool skipCompletedReminder = true;
+  final List<Map<String, dynamic>> reminders = [];
+
+  final List<Map<String, dynamic>> subtasks = [];
+
   DateTime lastResetDate = DateTime.now();
 
-  bool reminderEnabled = true;
-  TimeOfDay reminderTime = const TimeOfDay(hour: 8, minute: 0);
+  final weekdays = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+    'Friday', 'Saturday', 'Sunday'
+  ];
 
-  final weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  final shortDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   final habitColors = [
     const Color(0xFF72749A),
@@ -52,6 +66,8 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
     const Color(0xFFE9B76F),
     const Color(0xFF8CA8C7),
     const Color(0xFFB08EBE),
+    const Color(0xFFE27F91),
+    const Color(0xFF5C9C9A),
   ];
 
   final habitIcons = [
@@ -69,46 +85,21 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
     Icons.check_circle_rounded,
   ];
 
+  final emojiOptions = [
+    '💧', '📚', '🏃', '🧘', '❤️',
+    '🌱', '💻', '✍️', '🥗', '😴'
+  ];
+
   Color selectedColor = AppColors.primary;
   IconData selectedIcon = Icons.water_drop_rounded;
+  String? selectedEmoji;
 
-  final List<Map<String, dynamic>> typeOptions = [
-    {
-      'type': HabitType.checkOff,
-      'title': 'Check-off',
-      'subtitle': 'Simple done or undo',
-      'icon': Icons.check_circle_outline_rounded,
-      'color': const Color(0xFF72749A),
-    },
-    {
-      'type': HabitType.counter,
-      'title': 'Counter',
-      'subtitle': 'Track quantities',
-      'icon': Icons.add_circle_outline_rounded,
-      'color': const Color(0xFF80A99A),
-    },
-    {
-      'type': HabitType.timer,
-      'title': 'Timer / Focus',
-      'subtitle': 'Track your time',
-      'icon': Icons.timer_outlined,
-      'color': const Color(0xFFE9B76F),
-    },
-    {
-      'type': HabitType.daysSince,
-      'title': 'Days Since',
-      'subtitle': 'Track days between events',
-      'icon': Icons.calendar_month_rounded,
-      'color': const Color(0xFFF58EAE),
-    },
-    {
-      'type': HabitType.numeric,
-      'title': 'Measurement',
-      'subtitle': 'Record daily values',
-      'icon': Icons.show_chart_rounded,
-      'color': const Color(0xFF8CA8C7),
-    },
-  ];
+  final Map<String, Color> priorityColors = {
+    'Low': const Color(0xFF72B69A),
+    'Medium': const Color(0xFFE9B76F),
+    'High': const Color(0xFFE58A65),
+    'Urgent': const Color(0xFFE27F91),
+  };
 
   @override
   void dispose() {
@@ -118,11 +109,18 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
     unitController.dispose();
     incrementController.dispose();
     valueController.dispose();
+    daysController.dispose();
+    goalTargetController.dispose();
+    goalUnitController.dispose();
+
+    for (final item in subtasks) {
+      (item['name'] as TextEditingController).dispose();
+      (item['description'] as TextEditingController).dispose();
+    }
     super.dispose();
   }
 
-  bool get isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get textColor =>
       isDark ? AppColors.darkText : AppColors.lightText;
@@ -137,165 +135,79 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
       isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
   Color get fieldColor =>
-      isDark ? AppColors.darkSurface : const Color(0xFFF9F8FA);
+      isDark ? AppColors.darkSurface : const Color(0xFFF7F7FA);
 
-  String get typeName {
-    return switch (selectedType) {
-      HabitType.checkOff => 'CHECK_OFF',
-      HabitType.counter => 'COUNTER',
-      HabitType.timer => 'TIMER',
-      HabitType.daysSince => 'DAYS_SINCE',
-      HabitType.numeric => 'NUMERIC',
-    };
-  }
+  String get typeName => switch (selectedType) {
+    HabitType.checkOff => 'CHECK_OFF',
+    HabitType.counter => 'COUNTER',
+    HabitType.timer => 'TIMER',
+    HabitType.daysSince => 'DAYS_SINCE',
+    HabitType.numeric => 'NUMERIC',
+  };
 
-  Future<void> addCategory() async {
-    final controller = TextEditingController();
+  String get habitName =>
+      nameController.text.trim().isEmpty
+          ? 'this habit'
+          : nameController.text.trim();
 
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: surfaceColor,
-          title: Text(
-            'Create category',
-            style: TextStyle(color: textColor),
-          ),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              hintText: 'e.g. Reading, Business...',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final name = controller.text.trim();
-                if (name.isNotEmpty) {
-                  Navigator.pop(dialogContext, name);
-                }
-              },
-              child: const Text('Create'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (result != null && result.trim().isNotEmpty) {
-      final name = result.trim();
-
-      setState(() {
-        if (!categories.any(
-          (item) => item.toLowerCase() == name.toLowerCase(),
-        )) {
-          categories.add(name);
-        }
-
-        selectedCategory = categories.firstWhere(
-          (item) => item.toLowerCase() == name.toLowerCase(),
-        );
-      });
+  String get frequencyDescription {
+    switch (selectedFrequency) {
+      case 'Daily':
+        return 'every day';
+      case 'Weekly':
+        final days = selectedDays.map((i) => shortDays[i]).join(', ');
+        return 'every week on $days';
+      case 'Monthly':
+        final dates = selectedMonthDates.toList()..sort();
+        return 'every month on ${dates.join(', ')}';
+      default:
+        final days = selectedDays.map((i) => shortDays[i]).join(', ');
+        return 'on your selected days ($days)';
     }
   }
 
-  Future<void> chooseReminderTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: reminderTime,
-    );
+  String get goalDescription {
+    final goal = goalController.text.trim();
+    final unit = unitController.text.trim();
 
-    if (picked != null) {
-      setState(() => reminderTime = picked);
-    }
-  }
-
-  Future<void> editLastResetDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: lastResetDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-
-    if (picked != null) {
-      setState(() => lastResetDate = picked);
-    }
-  }
-
-  void saveHabit() {
-    final name = nameController.text.trim();
-
-    if (name.isEmpty) {
-      showMessage('Please enter a habit name.');
-      return;
+    if (selectedType == HabitType.checkOff) {
+      return 'complete this habit once';
     }
 
-    if (selectedFrequency == 'Custom' && selectedDays.isEmpty) {
-      showMessage('Please select at least one day.');
-      return;
+    if (selectedType == HabitType.counter) {
+      return 'complete $goal $unit';
     }
 
-    final goal = double.tryParse(goalController.text.trim());
-
-    if (selectedType == HabitType.counter ||
-        selectedType == HabitType.timer) {
-      if (goal == null || goal <= 0) {
-        showMessage('Please enter a valid goal.');
-        return;
+    if (selectedType == HabitType.timer) {
+      if (timerMode == 'Pomodoro') {
+        return 'focus for ${workMinutes * pomodoroCycles} minutes';
       }
+      return 'spend $goal $unit';
     }
 
-    if (selectedType == HabitType.numeric &&
-        valueController.text.trim().isNotEmpty &&
-        double.tryParse(valueController.text.trim()) == null) {
-      showMessage('Please enter a valid numeric value.');
-      return;
+    if (selectedType == HabitType.numeric) {
+      if (goal.isNotEmpty && unit.isNotEmpty) {
+        return 'reach $goal $unit';
+      }
+      return 'track your $habitName progress';
     }
 
-    final habit = {
-      'name': name,
-      'description': descriptionController.text.trim(),
-      'type': typeName,
-      'category': selectedCategory,
-      'frequency': selectedFrequency,
-      'days': selectedDays.toList(),
-      'color': selectedColor,
-      'icon': selectedIcon.codePoint,
-      'reminderEnabled': reminderEnabled,
-      'reminderTime': reminderTime.format(context),
+    return 'track your $habitName progress';
+  }
 
-      'goal': selectedType == HabitType.checkOff ||
-              selectedType == HabitType.daysSince
-          ? null
-          : goal,
+  String get commitmentText {
+    String duration = '';
 
-      'unit': unitController.text.trim(),
-      'increment': double.tryParse(incrementController.text) ?? 1,
+    if (useEndDate && endDate != null) {
+      duration =
+          ' until ${endDate!.day}/${endDate!.month}/${endDate!.year}';
+    } else if (!useEndDate &&
+        int.tryParse(daysController.text.trim()) != null &&
+        int.parse(daysController.text.trim()) > 0) {
+      duration = ' for ${daysController.text.trim()} days';
+    }
 
-      'timerMode': selectedType == HabitType.timer
-          ? timerMode
-          : null,
-      'workMinutes': workMinutes,
-      'breakMinutes': breakMinutes,
-      'pomodoroCycles': pomodoroCycles,
-
-      'lastResetDate': lastResetDate.toIso8601String(),
-      'initialValue': double.tryParse(valueController.text.trim()),
-
-      'isCompleted': false,
-      'createdAt': DateTime.now().toIso8601String(),
-    };
-
-    Navigator.pop(context, habit);
+    return 'I commit to $goalDescription $frequencyDescription$duration.';
   }
 
   void showMessage(String message) {
@@ -303,6 +215,186 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  BoxDecoration cardDecoration({Color? color}) {
+    return BoxDecoration(
+      color: color ?? surfaceColor,
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: borderColor),
+    );
+  }
+
+  Widget sectionTitle(String title, {String? subtitle}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: textColor,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: TextStyle(color: secondaryColor, fontSize: 11),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget fieldLabel(String title) {
+    return Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        color: secondaryColor,
+        fontSize: 10,
+        fontWeight: FontWeight.w800,
+        letterSpacing: .7,
+      ),
+    );
+  }
+
+  InputDecoration inputDecoration(
+    String hint,
+    IconData icon,
+  ) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: secondaryColor, fontSize: 12),
+      prefixIcon: Icon(icon, size: 18, color: AppColors.primary),
+      filled: true,
+      fillColor: fieldColor,
+      contentPadding: const EdgeInsets.all(13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+      ),
+    );
+  }
+
+  Widget smallField(
+    String label,
+    TextEditingController controller,
+    String hint, {
+    TextInputType keyboard = TextInputType.text,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        fieldLabel(label),
+        const SizedBox(height: 7),
+        TextField(
+          controller: controller,
+          keyboardType: keyboard,
+          style: TextStyle(color: textColor, fontSize: 13),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: secondaryColor, fontSize: 11),
+            filled: true,
+            fillColor: fieldColor,
+            contentPadding: const EdgeInsets.all(12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.primary),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget choiceChips(
+    List<String> values,
+    String selected,
+    ValueChanged<String> onChanged,
+  ) {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 8,
+      children: values.map((value) {
+        final active = selected == value;
+        return ChoiceChip(
+          label: Text(value),
+          selected: active,
+          showCheckmark: false,
+          onSelected: (_) => onChanged(value),
+          selectedColor: AppColors.primary,
+          backgroundColor: fieldColor,
+          side: BorderSide(
+            color: active ? AppColors.primary : borderColor,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          labelStyle: TextStyle(
+            color: active ? Colors.white : textColor,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget advancedCard(String title, IconData icon, Widget child) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 11),
+      padding: const EdgeInsets.all(15),
+      decoration: cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: .11),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  color: textColor,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          child,
+        ],
       ),
     );
   }
@@ -319,63 +411,48 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
             buildHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                padding: const EdgeInsets.fromLTRB(19, 12, 19, 28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     buildIntro(),
                     const SizedBox(height: 25),
-
                     sectionTitle('Habit details'),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 11),
                     buildDetails(),
-
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 23),
                     sectionTitle('Category'),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 11),
                     buildCategories(),
-
-                    const SizedBox(height: 25),
-                    sectionTitle('Choose habit type'),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Select how you want to track this habit.',
-                      style: TextStyle(
-                        color: secondaryColor,
-                        fontSize: 12,
-                      ),
+                    const SizedBox(height: 23),
+                    sectionTitle(
+                      'Choose habit type',
+                      subtitle: 'Select how you want to track your progress.',
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 12),
                     buildHabitTypes(),
-
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 13),
                     buildTypeConfiguration(),
-
-                    const SizedBox(height: 25),
-                    sectionTitle('Schedule'),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 24),
+                    sectionTitle(
+                      'Schedule',
+                      subtitle: 'Choose when you want to do this habit.',
+                    ),
+                    const SizedBox(height: 11),
                     buildSchedule(),
-
-                    const SizedBox(height: 25),
-                    sectionTitle('Reminder'),
-                    const SizedBox(height: 12),
-                    buildReminder(),
-
-                    const SizedBox(height: 25),
-                    sectionTitle('Appearance'),
-                    const SizedBox(height: 12),
-                    buildAppearance(),
-
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 19),
+                    buildAdvancedSettings(),
+                    const SizedBox(height: 13),
+                    buildCommitment(),
+                    const SizedBox(height: 24),
                     buildSaveButton(),
-
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 13),
                     Center(
                       child: Text(
                         'Small steps create big changes.',
                         style: TextStyle(
                           color: secondaryColor,
-                          fontSize: 12,
+                          fontSize: 11,
                         ),
                       ),
                     ),
@@ -391,7 +468,7 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
 
   Widget buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(15, 7, 15, 7),
       child: Row(
         children: [
           IconButton(
@@ -403,8 +480,8 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
             'Create Habit',
             style: TextStyle(
               color: textColor,
-              fontWeight: FontWeight.w800,
               fontSize: 19,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const Spacer(),
@@ -425,12 +502,11 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(21),
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF72749A),
-            Color(0xFF555775),
-          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF77799F), Color(0xFF555775)],
         ),
       ),
       child: Row(
@@ -451,79 +527,49 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
                 Text(
                   'Create a habit. Stay consistent. See your progress.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: .85),
+                    fontSize: 11,
                     height: 1.5,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
           const Icon(
             Icons.auto_awesome_rounded,
             color: Color(0xFFF58EAE),
-            size: 43,
+            size: 41,
           ),
         ],
       ),
     );
   }
 
-  Widget sectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: textColor,
-        fontSize: 16,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-
-  Widget fieldLabel(String label) {
-    return Text(
-      label,
-      style: TextStyle(
-        color: textColor,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-
-  BoxDecoration cardDecoration({Color? color}) {
-    return BoxDecoration(
-      color: color ?? surfaceColor,
-      borderRadius: BorderRadius.circular(19),
-      border: Border.all(color: borderColor, width: 0.8),
-    );
-  }
-
   Widget buildDetails() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          fieldLabel('Habit name'),
+          fieldLabel('HABIT NAME'),
           const SizedBox(height: 8),
           TextField(
             controller: nameController,
+            onChanged: (_) => setState(() {}),
             style: TextStyle(color: textColor, fontSize: 14),
             decoration: inputDecoration(
               'e.g. Drink more water',
               Icons.edit_rounded,
             ),
           ),
-          const SizedBox(height: 17),
-          fieldLabel('Description (optional)'),
+          const SizedBox(height: 15),
+          fieldLabel('DESCRIPTION · OPTIONAL'),
           const SizedBox(height: 8),
           TextField(
             controller: descriptionController,
             maxLines: 2,
-            style: TextStyle(color: textColor, fontSize: 14),
+            style: TextStyle(color: textColor, fontSize: 13),
             decoration: inputDecoration(
               'Write a little about this habit...',
               Icons.notes_rounded,
@@ -534,249 +580,175 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> {
     );
   }
 
-  InputDecoration inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(color: secondaryColor, fontSize: 12),
-      prefixIcon: Icon(icon, size: 19, color: AppColors.primary),
-      filled: true,
-      fillColor: fieldColor,
-      contentPadding: const EdgeInsets.all(14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.4,
-        ),
-      ),
-    );
-  }
-
   Widget buildCategories() {
     return Wrap(
-      spacing: 9,
-      runSpacing: 9,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         ...categories.map((category) {
-          final selected = selectedCategory == category;
-
+          final active = selectedCategory == category;
           return ChoiceChip(
             label: Text(category),
-            selected: selected,
+            selected: active,
             showCheckmark: false,
-            onSelected: (_) {
-              setState(() => selectedCategory = category);
-            },
+            onSelected: (_) => setState(() => selectedCategory = category),
             selectedColor: AppColors.primary,
             backgroundColor: surfaceColor,
             side: BorderSide(
-              color: selected ? AppColors.primary : borderColor,
+              color: active ? AppColors.primary : borderColor,
             ),
             labelStyle: TextStyle(
-              color: selected ? Colors.white : textColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              color: active ? Colors.white : textColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
             ),
           );
         }),
         ActionChip(
           avatar: const Icon(
-            Icons.add_rounded,
-            size: 17,
+            Icons.add,
+            size: 16,
             color: AppColors.primary,
           ),
           label: const Text('New category'),
           onPressed: addCategory,
-          backgroundColor: AppColors.accent.withValues(alpha: 0.13),
-          side: BorderSide.none,
-          labelStyle: const TextStyle(
-            color: AppColors.primary,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
         ),
       ],
     );
   }
 
- 
-Widget buildHabitTypes() {
-  return Wrap(
-    spacing: 9,
-    runSpacing: 10,
-    children: typeOptions.map((option) {
-      final type = option['type'] as HabitType;
-      final selected = selectedType == type;
-      final color = option['color'] as Color;
-
-      return InkWell(
-        borderRadius: BorderRadius.circular(30),
-        onTap: () {
-          setState(() => selectedType = type);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 11,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary
-                : surfaceColor,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : borderColor,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                option['icon'] as IconData,
-                size: 17,
-                color: selected ? Colors.white : color,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                option['title'] as String,
-                style: TextStyle(
-                  color: selected ? Colors.white : textColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (selected) ...[
-                const SizedBox(width: 5),
-                const Icon(
-                  Icons.check_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-              ],
-            ],
-          ),
+  Future<void> addCategory() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Create category'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Category name'),
         ),
-      );
-    }).toList(),
-  );
-}
-
-
-  Widget buildTypeConfiguration() {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      child: Container(
-        key: ValueKey(selectedType),
-        width: double.infinity,
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(
-            alpha: isDark ? 0.15 : 0.07,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
           ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.25),
+          ElevatedButton(
+            onPressed: () {
+              if (controller.text.trim().isNotEmpty) {
+                Navigator.pop(ctx, controller.text.trim());
+              }
+            },
+            child: const Text('Create'),
           ),
-        ),
-        child: switch (selectedType) {
-          HabitType.checkOff => buildCheckOffConfig(),
-          HabitType.counter => buildCounterConfig(),
-          HabitType.timer => buildTimerConfig(),
-          HabitType.daysSince => buildDaysSinceConfig(),
-          HabitType.numeric => buildNumericConfig(),
-        },
+        ],
       ),
     );
+    controller.dispose();
+
+    if (result != null && mounted) {
+      setState(() {
+        if (!categories.contains(result)) categories.add(result);
+        selectedCategory = result;
+      });
+    }
   }
 
-  Widget configHeading(
-    String title,
-    String subtitle,
-    IconData icon,
-  ) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.primary, size: 23),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: textColor,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                ),
+  Widget buildHabitTypes() {
+    final options = [
+      (HabitType.checkOff, 'Check-off', Icons.check_circle_outline, const Color(0xFF72749A)),
+      (HabitType.counter, 'Counter', Icons.add_circle_outline, const Color(0xFF80A99A)),
+      (HabitType.timer, 'Timer / Focus', Icons.timer_outlined, const Color(0xFFE9B76F)),
+      (HabitType.daysSince, 'Days Since', Icons.calendar_month, const Color(0xFFF58EAE)),
+      (HabitType.numeric, 'Measurement', Icons.show_chart, const Color(0xFF8CA8C7)),
+    ];
+
+    return Wrap(
+      spacing: 7,
+      runSpacing: 8,
+      children: options.map((item) {
+        final active = selectedType == item.$1;
+        return InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: () => setState(() => selectedType = item.$1),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: active ? AppColors.primary : surfaceColor,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: active ? AppColors.primary : borderColor,
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: secondaryColor,
-                  fontSize: 11,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  item.$3,
+                  size: 15,
+                  color: active ? Colors.white : item.$4,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  item.$2,
+                  style: TextStyle(
+                    color: active ? Colors.white : textColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (active) ...[
+                  const SizedBox(width: 4),
+                  const Icon(Icons.check, color: Colors.white, size: 13),
+                ],
+              ],
+            ),
           ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget buildTypeConfiguration() {
+    return Container(
+      key: ValueKey(selectedType),
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: isDark ? .15 : .07),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: .23),
         ),
-      ],
+      ),
+      child: switch (selectedType) {
+        HabitType.checkOff => buildCheckOffConfig(),
+        HabitType.counter => buildCounterConfig(),
+        HabitType.timer => buildTimerConfig(),
+        HabitType.daysSince => buildDaysSinceConfig(),
+        HabitType.numeric => buildNumericConfig(),
+      },
     );
   }
 
   Widget buildCheckOffConfig() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        configHeading(
-          'Simple tracking',
-          'Complete your habit once when you finish it.',
-          Icons.check_circle_outline_rounded,
+        const Icon(
+          Icons.check_circle_outline,
+          color: AppColors.primary,
+          size: 22,
         ),
-        const SizedBox(height: 15),
-        Row(
-          children: [
-            const Icon(
-              Icons.radio_button_unchecked,
-              color: AppColors.primary,
-              size: 20,
-            ),
-            const SizedBox(width: 9),
-            Text(
-              'Done / Undo',
-              style: TextStyle(
-                color: textColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const Spacer(),
-            const Icon(
-              Icons.check_circle,
-              color: AppColors.success,
-              size: 20,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              'Completed',
-              style: TextStyle(
-                color: secondaryColor,
-                fontSize: 11,
-              ),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Complete this habit once when you finish it.',
+            style: TextStyle(color: textColor, fontSize: 12),
+          ),
         ),
       ],
     );
@@ -786,41 +758,33 @@ Widget buildHabitTypes() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        configHeading(
-          'Counter settings',
-          'Set a target and increase your progress.',
-          Icons.add_circle_outline_rounded,
-        ),
-        const SizedBox(height: 18),
+        fieldLabel('COUNTER GOAL'),
+        const SizedBox(height: 11),
         Row(
           children: [
             Expanded(
-              child: buildSmallField(
-                'Daily goal',
+              child: smallField(
+                'Target',
                 goalController,
                 '8',
                 keyboard: TextInputType.number,
               ),
             ),
-            const SizedBox(width: 11),
+            const SizedBox(width: 10),
             Expanded(
-              child: buildSmallField(
-                'Unit',
-                unitController,
-                'glasses',
-              ),
+              child: smallField('Unit', unitController, 'glasses'),
             ),
           ],
         ),
-        const SizedBox(height: 15),
-        buildSmallField(
+        const SizedBox(height: 11),
+        smallField(
           'Increment per tap',
           incrementController,
           '1',
           keyboard: TextInputType.number,
         ),
-        const SizedBox(height: 12),
-        exampleBox('Example: 0 / 8 glasses  •  +1 each tap'),
+        const SizedBox(height: 10),
+        exampleBox('Example: 0 / 8 glasses · +1 each tap'),
       ],
     );
   }
@@ -829,111 +793,62 @@ Widget buildHabitTypes() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        configHeading(
-          'Timer settings',
-          'Choose how you want to track your time.',
-          Icons.timer_outlined,
-        ),
-        const SizedBox(height: 17),
-        fieldLabel('Timer mode'),
+        fieldLabel('TIMER MODE'),
         const SizedBox(height: 9),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            'Pomodoro',
-            'Stopwatch',
-            'Countdown',
-          ].map((mode) {
-            final selected = timerMode == mode;
-
-            return ChoiceChip(
-              label: Text(mode),
-              selected: selected,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => timerMode = mode),
-              selectedColor: AppColors.primary,
-              backgroundColor: surfaceColor,
-              side: BorderSide(
-                color: selected ? AppColors.primary : borderColor,
-              ),
-              labelStyle: TextStyle(
-                color: selected ? Colors.white : textColor,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            );
-          }).toList(),
+        choiceChips(
+          ['Pomodoro', 'Stopwatch', 'Countdown'],
+          timerMode,
+          (v) => setState(() => timerMode = v),
         ),
-        const SizedBox(height: 17),
+        const SizedBox(height: 14),
         if (timerMode == 'Pomodoro') ...[
           Row(
             children: [
               Expanded(
-                child: buildNumberStepper(
+                child: numberStepper(
                   'Work minutes',
                   workMinutes,
-                  (value) => setState(() => workMinutes = value),
-                  min: 1,
-                  max: 180,
+                  (v) => setState(() => workMinutes = v),
+                  1,
+                  180,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: buildNumberStepper(
+                child: numberStepper(
                   'Break minutes',
                   breakMinutes,
-                  (value) => setState(() => breakMinutes = value),
-                  min: 1,
-                  max: 60,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          buildNumberStepper(
-            'Pomodoro cycles',
-            pomodoroCycles,
-            (value) => setState(() => pomodoroCycles = value),
-            min: 1,
-            max: 12,
-          ),
-          const SizedBox(height: 13),
-          exampleBox(
-            '$workMinutes min work  •  $breakMinutes min break  •  $pomodoroCycles cycles',
-          ),
-        ] else ...[
-          fieldLabel(
-            timerMode == 'Stopwatch'
-                ? 'Daily target (optional)'
-                : 'Countdown goal',
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: buildSmallField(
-                  'Minutes',
-                  goalController,
-                  timerMode == 'Stopwatch' ? '30' : '25',
-                  keyboard: TextInputType.number,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: buildSmallField(
-                  'Unit',
-                  unitController,
-                  'minutes',
+                  (v) => setState(() => breakMinutes = v),
+                  1,
+                  60,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          exampleBox(
-            timerMode == 'Stopwatch'
-                ? 'Start, pause and stop the timer. Track elapsed time.'
-                : 'Count down from your target until the timer finishes.',
+          numberStepper(
+            'Pomodoro cycles',
+            pomodoroCycles,
+            (v) => setState(() => pomodoroCycles = v),
+            1,
+            12,
+          ),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                child: smallField(
+                  'Goal duration',
+                  goalController,
+                  '30',
+                  keyboard: TextInputType.number,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: smallField('Unit', unitController, 'minutes'),
+              ),
+            ],
           ),
         ],
       ],
@@ -941,85 +856,38 @@ Widget buildHabitTypes() {
   }
 
   Widget buildDaysSinceConfig() {
-    final difference = DateTime.now()
-        .difference(DateTime(
-          lastResetDate.year,
-          lastResetDate.month,
-          lastResetDate.day,
-        ))
-        .inDays;
+    final today = DateTime.now();
+    final reset = DateTime(
+      lastResetDate.year,
+      lastResetDate.month,
+      lastResetDate.day,
+    );
+    final days = today.difference(reset).inDays;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        configHeading(
-          'Days since settings',
-          'Track how many days have passed since an event.',
-          Icons.calendar_month_rounded,
-        ),
-        const SizedBox(height: 17),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            children: [
-              Text(
-                '$difference',
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 38,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                difference == 1 ? 'DAY SINCE' : 'DAYS SINCE',
-                style: TextStyle(
-                  color: secondaryColor,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Last event: ${lastResetDate.day}/${lastResetDate.month}/${lastResetDate.year}',
-                style: TextStyle(
-                  color: secondaryColor,
-                  fontSize: 11,
-                ),
-              ),
-            ],
+        Text(
+          '$days',
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 38,
+            fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 13),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  setState(() => lastResetDate = DateTime.now());
-                },
-                icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                label: const Text('Reset today'),
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: editLastResetDate,
-                icon: const Icon(Icons.edit_calendar_rounded, size: 17),
-                label: const Text('Edit date'),
-              ),
-            ),
-          ],
+        Text(
+          'DAYS SINCE',
+          style: TextStyle(
+            color: secondaryColor,
+            letterSpacing: 2,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        const SizedBox(height: 10),
-        exampleBox(
-          'Reset today records a new event. Edit date lets you correct the last event date.',
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => setState(() => lastResetDate = DateTime.now()),
+          icon: const Icon(Icons.restart_alt),
+          label: const Text('Reset today'),
         ),
       ],
     );
@@ -1029,25 +897,13 @@ Widget buildHabitTypes() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        configHeading(
-          'Measurement settings',
-          'Record a value instead of counting taps.',
-          Icons.show_chart_rounded,
-        ),
-        const SizedBox(height: 17),
         Row(
           children: [
-            Expanded(
-              child: buildSmallField(
-                'Unit',
-                unitController,
-                'kg',
-              ),
-            ),
+            Expanded(child: smallField('Unit', unitController, 'kg')),
             const SizedBox(width: 10),
             Expanded(
-              child: buildSmallField(
-                'Target (optional)',
+              child: smallField(
+                'Target',
                 goalController,
                 '60',
                 keyboard: TextInputType.number,
@@ -1055,110 +911,40 @@ Widget buildHabitTypes() {
             ),
           ],
         ),
-        const SizedBox(height: 15),
-        fieldLabel('Initial value (optional)'),
-        const SizedBox(height: 8),
-        TextField(
-          controller: valueController,
-          keyboardType: const TextInputType.numberWithOptions(
-            decimal: true,
-            signed: true,
-          ),
-          style: TextStyle(color: textColor, fontSize: 13),
-          decoration: inputDecoration(
-            'Enter today’s measurement',
-            Icons.monitor_weight_outlined,
-          ),
-        ),
-        const SizedBox(height: 12),
-        exampleBox(
-          'Example: Weight → 62.5 kg. Record a new value each day.',
+        const SizedBox(height: 11),
+        smallField(
+          'Initial value',
+          valueController,
+          'Enter today’s value',
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
         ),
       ],
     );
   }
 
-  Widget buildSmallField(
-    String label,
-    TextEditingController controller,
-    String hint, {
-    TextInputType keyboard = TextInputType.text,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        fieldLabel(label),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: keyboard,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(
-              color: secondaryColor,
-              fontSize: 12,
-            ),
-            filled: true,
-            fillColor: surfaceColor,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 13,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: borderColor),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: borderColor),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget buildNumberStepper(
+  Widget numberStepper(
     String label,
     int value,
-    ValueChanged<int> onChanged, {
-    required int min,
-    required int max,
-  }) {
+    ValueChanged<int> onChanged,
+    int min,
+    int max,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         fieldLabel(label),
-        const SizedBox(height: 8),
+        const SizedBox(height: 7),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 5,
-          ),
           decoration: BoxDecoration(
             color: surfaceColor,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderColor),
           ),
           child: Row(
             children: [
               IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: value > min
-                    ? () => onChanged(value - 1)
-                    : null,
-                icon: const Icon(Icons.remove_rounded, size: 18),
+                onPressed: value > min ? () => onChanged(value - 1) : null,
+                icon: const Icon(Icons.remove, size: 16),
               ),
               Expanded(
                 child: Text(
@@ -1167,16 +953,12 @@ Widget buildHabitTypes() {
                   style: TextStyle(
                     color: textColor,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
                   ),
                 ),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: value < max
-                    ? () => onChanged(value + 1)
-                    : null,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                onPressed: value < max ? () => onChanged(value + 1) : null,
+                icon: const Icon(Icons.add, size: 16),
               ),
             ],
           ),
@@ -1188,130 +970,156 @@ Widget buildHabitTypes() {
   Widget exampleBox(String text) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.accent.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(11),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.lightbulb_outline_rounded,
-            color: AppColors.primary,
-            size: 17,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 10,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        style: TextStyle(color: textColor, fontSize: 10),
       ),
     );
   }
 
   Widget buildSchedule() {
+    final options = [
+      ('Daily', 'Every day', Icons.today_rounded),
+      ('Weekly', 'Choose weekdays', Icons.view_week_rounded),
+      ('Monthly', 'Choose dates', Icons.calendar_month_rounded),
+      ('Custom', 'Your own schedule', Icons.tune_rounded),
+    ];
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'How often do you want to do it?',
-            style: TextStyle(
-              color: secondaryColor,
-              fontSize: 12,
+          fieldLabel('REPEAT'),
+          const SizedBox(height: 11),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: options.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              mainAxisExtent: 67,
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: ['Daily', 'Weekly', 'Custom'].map((frequency) {
-              final selected = selectedFrequency == frequency;
-
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedFrequency = frequency;
-
-                        if (frequency == 'Daily') {
-                          selectedDays
-                            ..clear()
-                            ..addAll([0, 1, 2, 3, 4, 5, 6]);
-                        } else if (frequency == 'Weekly') {
-                          selectedDays
-                            ..clear()
-                            ..add(0);
-                        }
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.primary
-                            : fieldColor,
-                        borderRadius: BorderRadius.circular(12),
+            itemBuilder: (context, index) {
+              final item = options[index];
+              final active = selectedFrequency == item.$1;
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() {
+                  selectedFrequency = item.$1;
+                  if (item.$1 == 'Daily') {
+                    selectedDays
+                      ..clear()
+                      ..addAll([0, 1, 2, 3, 4, 5, 6]);
+                  }
+                  if (item.$1 == 'Weekly' && selectedDays.isEmpty) {
+                    selectedDays.add(0);
+                  }
+                  if (item.$1 == 'Monthly' && selectedMonthDates.isEmpty) {
+                    selectedMonthDates.add(1);
+                  }
+                }),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? AppColors.primary.withValues(alpha: .11)
+                        : fieldColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: active ? AppColors.primary : borderColor,
+                      width: active ? 1.4 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        item.$3,
+                        color: active ? AppColors.primary : secondaryColor,
+                        size: 19,
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        frequency,
-                        style: TextStyle(
-                          color: selected ? Colors.white : textColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.$1,
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              item.$2,
+                              style: TextStyle(
+                                color: secondaryColor,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+                      if (active)
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primary,
+                          size: 17,
+                        ),
+                    ],
                   ),
                 ),
               );
-            }).toList(),
+            },
           ),
-          if (selectedFrequency != 'Daily') ...[
+          if (selectedFrequency == 'Weekly' ||
+              selectedFrequency == 'Custom') ...[
             const SizedBox(height: 17),
-            fieldLabel('Choose your days'),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(7, (index) {
-                final selected = selectedDays.contains(index);
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      if (selected) {
-                        selectedDays.remove(index);
-                      } else {
-                        selectedDays.add(index);
-                      }
-                    });
-                  },
-                  child: Container(
-                    width: 36,
-                    height: 36,
+            fieldLabel('REPEAT ON'),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 7,
+              runSpacing: 8,
+              children: List.generate(7, (i) {
+                final active = selectedDays.contains(i);
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() {
+                    if (active) {
+                      selectedDays.remove(i);
+                    } else {
+                      selectedDays.add(i);
+                    }
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    width: 43,
+                    height: 43,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.accent
-                          : fieldColor,
-                      shape: BoxShape.circle,
+                      color: active ? AppColors.primary : fieldColor,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: active ? AppColors.primary : borderColor,
+                      ),
                     ),
                     child: Text(
-                      weekdays[index],
+                      shortDays[i],
                       style: TextStyle(
-                        color: selected ? Colors.white : textColor,
-                        fontSize: 11,
+                        color: active ? Colors.white : textColor,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1320,145 +1128,1325 @@ Widget buildHabitTypes() {
               }),
             ),
           ],
+          if (selectedFrequency == 'Monthly') ...[
+            const SizedBox(height: 17),
+            fieldLabel('SELECT DATES OF THE MONTH'),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 6,
+              runSpacing: 7,
+              children: List.generate(31, (i) {
+                final day = i + 1;
+                final active = selectedMonthDates.contains(day);
+                return InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => setState(() {
+                    if (active) {
+                      selectedMonthDates.remove(day);
+                    } else {
+                      selectedMonthDates.add(day);
+                    }
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: active ? AppColors.primary : fieldColor,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: active ? AppColors.primary : borderColor,
+                      ),
+                    ),
+                    child: Text(
+                      '$day',
+                      style: TextStyle(
+                        color: active ? Colors.white : textColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+          if (selectedFrequency == 'Custom') ...[
+            const SizedBox(height: 10),
+            Text(
+              'Choose the exact weekdays on which this habit should repeat.',
+              style: TextStyle(color: secondaryColor, fontSize: 10),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget buildReminder() {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: cardDecoration(),
-      child: Row(
-        children: [
-          Container(
-            width: 43,
-            height: 43,
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(
-              Icons.notifications_active_outlined,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget buildAdvancedSettings() {
+    return Column(
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(15),
+          onTap: () => setState(() => advancedOpen = !advancedOpen),
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: cardDecoration(),
+            child: Row(
               children: [
-                Text(
-                  'Daily reminder',
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  width: 37,
+                  height: 37,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: .11),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.primary,
+                    size: 19,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  reminderEnabled
-                      ? reminderTime.format(context)
-                      : 'Reminder disabled',
-                  style: TextStyle(
-                    color: secondaryColor,
-                    fontSize: 11,
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Advanced settings',
+                        style: TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Timeline, appearance, subtasks and more',
+                        style: TextStyle(
+                          color: secondaryColor,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                Icon(
+                  advancedOpen
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  color: secondaryColor,
                 ),
               ],
             ),
           ),
-          if (reminderEnabled)
-            IconButton(
-              onPressed: chooseReminderTime,
-              icon: const Icon(
-                Icons.access_time_rounded,
-                color: AppColors.primary,
-              ),
-            ),
-          Switch.adaptive(
-            value: reminderEnabled,
-            activeTrackColor: AppColors.primary,
-            onChanged: (value) {
-              setState(() => reminderEnabled = value);
-            },
+        ),
+        if (advancedOpen) ...[
+          const SizedBox(height: 12),
+          advancedCard(
+            'Timeline',
+            Icons.calendar_month_rounded,
+            buildTimeline(),
+          ),
+          advancedCard(
+            'Appearance',
+            Icons.palette_outlined,
+            buildAppearance(),
+          ),
+          advancedCard(
+            'Subtasks',
+            Icons.checklist_rounded,
+            buildSubtasks(),
+          ),
+          advancedCard(
+            'Priority',
+            Icons.flag_rounded,
+            buildPriority(),
+          ),
+          advancedCard(
+            'Reminders',
+            Icons.notifications_none_rounded,
+            buildReminders(),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget buildTimeline() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        dateTile('Start date', startDate, () => chooseDate(true)),
+        const SizedBox(height: 16),
+        fieldLabel('GOAL COMPLETION'),
+        const SizedBox(height: 9),
+        choiceChips(
+          ['After days', 'End date'],
+          useEndDate ? 'End date' : 'After days',
+          (v) => setState(() {
+            useEndDate = v == 'End date';
+            if (!useEndDate) {
+              endDate = null;
+            }
+          }),
+        ),
+        const SizedBox(height: 11),
+        if (!useEndDate)
+          smallField(
+            'Duration in days',
+            daysController,
+            'e.g. 30',
+            keyboard: TextInputType.number,
+          )
+        else
+          dateTile(
+            'End date',
+            endDate ?? startDate,
+            () => chooseDate(false),
+          ),
+        if (endDate != null) ...[
+          const SizedBox(height: 9),
+          Text(
+            'Target date: ${endDate!.day}/${endDate!.month}/${endDate!.year}',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget dateTile(String label, DateTime date, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: fieldColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.calendar_today_rounded,
+              size: 17,
+              color: AppColors.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: secondaryColor,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+            Text(
+              '${date.day}/${date.month}/${date.year}',
+              style: TextStyle(
+                color: textColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: secondaryColor,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  Future<void> chooseDate(bool isStart) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isStart ? startDate : (endDate ?? startDate),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      if (isStart) {
+        startDate = picked;
+        if (endDate != null && endDate!.isBefore(startDate)) {
+          endDate = null;
+        }
+      } else {
+        endDate = picked;
+        useEndDate = true;
+        daysController.clear();
+      }
+    });
+  }
+
   Widget buildAppearance() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        fieldLabel('LIVE PREVIEW'),
+        const SizedBox(height: 9),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: selectedColor.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: selectedColor,
+                child: selectedEmoji == null
+                    ? Icon(selectedIcon, color: Colors.white)
+                    : Text(
+                        selectedEmoji!,
+                        style: const TextStyle(fontSize: 21),
+                      ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  habitName == 'this habit' ? 'Your habit name' : habitName,
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.check_circle_outline,
+                color: AppColors.success,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 17),
+        fieldLabel('CHOOSE EMOJI'),
+        const SizedBox(height: 9),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: emojiOptions.map((emoji) {
+            final active = selectedEmoji == emoji;
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => selectedEmoji = emoji),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: active
+                      ? selectedColor.withValues(alpha: .15)
+                      : fieldColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: active ? selectedColor : borderColor,
+                  ),
+                ),
+                child: Text(
+                  emoji,
+                  style: const TextStyle(fontSize: 19),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 17),
+        fieldLabel('CHOOSE ICON'),
+        const SizedBox(height: 9),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: habitIcons.map((icon) {
+            final active = selectedIcon == icon && selectedEmoji == null;
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() {
+                selectedIcon = icon;
+                selectedEmoji = null;
+              }),
+              child: Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  color: active
+                      ? selectedColor.withValues(alpha: .15)
+                      : fieldColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: active ? selectedColor : borderColor,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: active ? selectedColor : secondaryColor,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 17),
+        fieldLabel('THEME COLOR'),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 11,
+          children: habitColors.map((color) {
+            final active = selectedColor == color;
+            return GestureDetector(
+              onTap: () => setState(() => selectedColor = color),
+              child: Container(
+                width: 31,
+                height: 31,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: active
+                      ? Border.all(color: textColor, width: 2)
+                      : null,
+                ),
+                child: active
+                    ? const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 16,
+                      )
+                    : null,
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+ Widget buildSubtasks() {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Break your habit into smaller, manageable steps.',
+        style: TextStyle(color: secondaryColor, fontSize: 11),
+      ),
+      const SizedBox(height: 12),
+
+      if (subtasks.isEmpty)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 22),
+          decoration: BoxDecoration(
+            color: fieldColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                Icons.playlist_add_rounded,
+                color: secondaryColor,
+                size: 26,
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'No subtasks added yet',
+                style: TextStyle(
+                  color: secondaryColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Add small steps to make your habit easier.',
+                style: TextStyle(
+                  color: secondaryColor.withValues(alpha: .7),
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+      ...subtasks.asMap().entries.map((entry) {
+        final i = entry.key;
+        final item = entry.value;
+        final controller = item['name'] as TextEditingController;
+        final goal = item['goal'] as Map<String, dynamic>?;
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 9),
+          padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
+          decoration: BoxDecoration(
+            color: fieldColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: AppColors.primary,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      controller.text.isEmpty
+                          ? 'Untitled subtask'
+                          : controller.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: .08),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${item['frequency']}',
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (goal != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '${goal['target']} ${goal['unit']}',
+                            style: TextStyle(
+                              color: secondaryColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                splashRadius: 20,
+                onPressed: () => setState(() {
+                  (item['name'] as TextEditingController).dispose();
+                  (item['description'] as TextEditingController).dispose();
+                  subtasks.removeAt(i);
+                }),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
+                  size: 19,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+
+      const SizedBox(height: 7),
+
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: addSubtask,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text(
+            'Add subtask',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            side: BorderSide(
+              color: AppColors.primary.withValues(alpha: .45),
+            ),
+            backgroundColor: AppColors.primary.withValues(alpha: .03),
+            minimumSize: const Size.fromHeight(42),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(11),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+  Future<void> addSubtask() async {
+    final name = TextEditingController();
+    final description = TextEditingController();
+    final target = TextEditingController();
+    final unit = TextEditingController();
+    final reminderMessage = TextEditingController();
+
+    String frequency = 'Daily';
+    String customFrequency = 'Every 2 days';
+    final Set<int> days = {0, 1, 2, 3, 4, 5, 6};
+    final Set<int> monthDates = {1};
+    bool goalOn = false;
+    bool reminderOn = false;
+    TimeOfDay reminderTime = const TimeOfDay(hour: 8, minute: 0);
+
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          backgroundColor: surfaceColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(19),
+          ),
+          title: Text(
+            'New subtask',
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  fieldLabel('SUBTASK NAME'),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: name,
+                    autofocus: true,
+                    decoration: inputDecoration(
+                      'e.g. Read 10 pages',
+                      Icons.edit_rounded,
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  fieldLabel('DESCRIPTION'),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: description,
+                    maxLines: 2,
+                    decoration: inputDecoration(
+                      'Optional description',
+                      Icons.notes_rounded,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  fieldLabel('FREQUENCY'),
+                  const SizedBox(height: 8),
+                  choiceChips(
+                    ['Daily', 'Weekly', 'Monthly', 'Custom'],
+                    frequency,
+                    (v) => refresh(() => frequency = v),
+                  ),
+                  if (frequency == 'Weekly') ...[
+                    const SizedBox(height: 12),
+                    fieldLabel('SELECT DAYS'),
+                    const SizedBox(height: 8),
+                    buildDialogDays(days, refresh),
+                  ],
+                  if (frequency == 'Monthly') ...[
+                    const SizedBox(height: 12),
+                    fieldLabel('SELECT MONTHLY DATES'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: List.generate(31, (i) {
+                        final day = i + 1;
+                        final active = monthDates.contains(day);
+                        return FilterChip(
+                          label: Text('$day'),
+                          selected: active,
+                          onSelected: (v) => refresh(() {
+                            v ? monthDates.add(day) : monthDates.remove(day);
+                          }),
+                        );
+                      }),
+                    ),
+                  ],
+                  if (frequency == 'Custom') ...[
+                    const SizedBox(height: 12),
+                    fieldLabel('CUSTOM SCHEDULE'),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: customFrequency,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: fieldColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      items: [
+                        'Every 2 days',
+                        'Every 3 days',
+                        'Every 5 days',
+                        'Every week',
+                        'Every 2 weeks',
+                      ].map((v) {
+                        return DropdownMenuItem(
+                          value: v,
+                          child: Text(v),
+                        );
+                      }).toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          refresh(() => customFrequency = v);
+                        }
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  const Divider(),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Optional target',
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    value: goalOn,
+                    onChanged: (v) => refresh(() => goalOn = v),
+                  ),
+                  if (goalOn) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: target,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Target',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: unit,
+                            decoration: const InputDecoration(
+                              labelText: 'Unit',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const Divider(),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Subtask reminder',
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    value: reminderOn,
+                    onChanged: (v) => refresh(() => reminderOn = v),
+                  ),
+                  if (reminderOn) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        'Reminder time',
+                        style: TextStyle(color: textColor, fontSize: 12),
+                      ),
+                      subtitle: Text(reminderTime.format(context)),
+                      trailing: const Icon(
+                        Icons.access_time_rounded,
+                        color: AppColors.primary,
+                      ),
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: ctx,
+                          initialTime: reminderTime,
+                        );
+                        if (picked != null) {
+                          refresh(() => reminderTime = picked);
+                        }
+                      },
+                    ),
+                    TextField(
+                      controller: reminderMessage,
+                      decoration: const InputDecoration(
+                        labelText: 'Reminder message',
+                        hintText: 'Time to complete your subtask',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (name.text.trim().isEmpty) return;
+                if (frequency == 'Weekly' && days.isEmpty) return;
+                if (frequency == 'Monthly' && monthDates.isEmpty) return;
+                if (goalOn &&
+                    (double.tryParse(target.text) == null ||
+                        unit.text.trim().isEmpty)) {
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Add subtask'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == true && mounted) {
+      setState(() {
+        subtasks.add({
+          'name': TextEditingController(text: name.text.trim()),
+          'description': TextEditingController(
+            text: description.text.trim(),
+          ),
+          'frequency': frequency,
+          'customFrequency': customFrequency,
+          'days': days.toList(),
+          'monthDates': monthDates.toList(),
+          'goal': goalOn
+              ? {
+                  'target': double.tryParse(target.text),
+                  'unit': unit.text.trim(),
+                }
+              : null,
+          'reminderEnabled': reminderOn,
+          'reminderTime': reminderTime.format(context),
+          'reminderMessage': reminderMessage.text.trim(),
+        });
+      });
+    }
+
+    name.dispose();
+    description.dispose();
+    target.dispose();
+    unit.dispose();
+    reminderMessage.dispose();
+  }
+
+  Widget buildDialogDays(Set<int> days, StateSetter refresh) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: List.generate(7, (i) {
+        return FilterChip(
+          label: Text(shortDays[i]),
+          selected: days.contains(i),
+          onSelected: (v) => refresh(() {
+            v ? days.add(i) : days.remove(i);
+          }),
+        );
+      }),
+    );
+  }
+
+
+  Widget buildPriority() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'How important is this habit?',
+          style: TextStyle(color: secondaryColor, fontSize: 11),
+        ),
+        const SizedBox(height: 12), 
+        Wrap(
+          spacing: 8,
+          runSpacing: 9,
+          children: priorityColors.entries.map((entry) {
+            final active = priority == entry.key;
+            final color = entry.value;
+
+            return InkWell(
+              borderRadius: BorderRadius.circular(11),
+              onTap: () => setState(() => priority = entry.key),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: active
+                      ? color.withValues(alpha: .14)
+                      : fieldColor,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: active ? color : borderColor,
+                    width: active ? 1.4 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.flag_rounded,
+                      color: color,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      entry.key,
+                      style: TextStyle(
+                        color: active ? color : textColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (active) ...[
+                      const SizedBox(width: 5),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: color,
+                        size: 14,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget buildReminders() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            'Enable reminders',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            'Get notified when it is time for your habit.',
+            style: TextStyle(color: secondaryColor, fontSize: 10),
+          ),
+          value: reminderEnabled,
+          onChanged: (v) => setState(() => reminderEnabled = v),
+        ),
+        if (reminderEnabled) ...[
+          const Divider(height: 20),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Smart reminders',
+              style: TextStyle(
+                color: textColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: Text(
+              'Make reminders more useful based on your activity.',
+              style: TextStyle(color: secondaryColor, fontSize: 10),
+            ),
+            value: smartReminders,
+            onChanged: (v) => setState(() => smartReminders = v),
+          ),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Do not notify if completed',
+              style: TextStyle(
+                color: textColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: Text(
+              'Skip notifications when this habit is already completed for the period.',
+              style: TextStyle(color: secondaryColor, fontSize: 10),
+            ),
+            value: skipCompletedReminder,
+            onChanged: (v) => setState(() => skipCompletedReminder = v),
+          ),
+          const SizedBox(height: 10),
+          fieldLabel('YOUR REMINDERS'),
+          const SizedBox(height: 10),
+          if (reminders.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: fieldColor,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Text(
+                'No reminders added yet.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: secondaryColor, fontSize: 11),
+              ),
+            ),
+          ...reminders.asMap().entries.map((entry) {
+            final i = entry.key;
+            final item = entry.value;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: fieldColor,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 35,
+                    height: 35,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.alarm_rounded,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['time'],
+                          style: TextStyle(
+                            color: textColor,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          '${item['repeat']}'
+                          '${(item['message'] as String).isEmpty ? '' : ' · ${item['message']}'}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: secondaryColor,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => reminders.removeAt(i)),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.danger,
+                      size: 19,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: addReminder,
+              icon: const Icon(Icons.add_alarm_rounded, size: 18),
+              label: const Text('Add new reminder'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> addReminder() async {
+    final message = TextEditingController();
+    TimeOfDay time = const TimeOfDay(hour: 8, minute: 0);
+    String repeat = 'Daily';
+    final Set<int> days = {0, 1, 2, 3, 4, 5, 6};
+
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          backgroundColor: surfaceColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Text(
+            'New reminder',
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  fieldLabel('REMINDER TIME'),
+                  const SizedBox(height: 7),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: ctx,
+                        initialTime: time,
+                      );
+                      if (picked != null) refresh(() => time = picked);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: fieldColor,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time_rounded,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            time.format(context),
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            Icons.edit_outlined,
+                            color: secondaryColor,
+                            size: 17,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  fieldLabel('CUSTOM MESSAGE'),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: message,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Time to drink water!',
+                      filled: true,
+                      fillColor: fieldColor,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  fieldLabel('REPEAT'),
+                  const SizedBox(height: 8),
+                  choiceChips(
+                    ['Daily', 'Weekly', 'Monthly'],
+                    repeat,
+                    (v) => refresh(() => repeat = v),
+                  ),
+                  if (repeat == 'Weekly') ...[
+                    const SizedBox(height: 12),
+                    fieldLabel('SELECT DAYS'),
+                    const SizedBox(height: 8),
+                    buildDialogDays(days, refresh),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (repeat == 'Weekly' && days.isEmpty) return;
+                Navigator.pop(ctx, {
+                  'time': time.format(context),
+                  'hour': time.hour,
+                  'minute': time.minute,
+                  'message': message.text.trim(),
+                  'repeat': repeat,
+                  'days': days.toList(),
+                });
+              },
+              child: const Text('Add reminder'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    message.dispose();
+
+    if (result != null && mounted) {
+      setState(() => reminders.add(result));
+    }
+  }
+
+  Widget buildCommitment() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: cardDecoration(),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  AppColors.primary.withValues(alpha: .23),
+                  AppColors.darkCard,
+                ]
+              : [
+                  const Color(0xFFF0EFF8),
+                  const Color(0xFFFFF8FA),
+                ],
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: .25),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          fieldLabel('Choose an icon'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: habitIcons.map((icon) {
-              final selected = selectedIcon == icon;
-
-              return GestureDetector(
-                onTap: () => setState(() => selectedIcon = icon),
-                child: Container(
-                  width: 41,
-                  height: 41,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.primary.withValues(alpha: 0.15)
-                        : fieldColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.primary
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: selected ? AppColors.primary : secondaryColor,
-                    size: 20,
+          Row(
+            children: [
+              Container(
+                width: 35,
+                height: 35,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: .13),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.handshake_rounded,
+                  color: AppColors.primary,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'My Commitment',
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+              const Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.primary,
+                size: 18,
+              ),
+            ],
           ),
-          const SizedBox(height: 21),
-          fieldLabel('Choose a color'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 13,
-            children: habitColors.map((color) {
-              final selected = selectedColor == color;
-
-              return GestureDetector(
-                onTap: () => setState(() => selectedColor = color),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: selected
-                        ? Border.all(color: textColor, width: 2.5)
-                        : null,
+          const SizedBox(height: 13),
+          Text(
+            commitmentText,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12,
+              height: 1.7,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome,
+                color: AppColors.primary,
+                size: 13,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Automatically created from your goal and schedule.',
+                  style: TextStyle(
+                    color: secondaryColor,
+                    fontSize: 10,
                   ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 17,
-                        )
-                      : null,
                 ),
-              );
-            }).toList(),
+              ),
+            ],
           ),
         ],
       ),
@@ -1468,7 +2456,7 @@ Widget buildHabitTypes() {
   Widget buildSaveButton() {
     return SizedBox(
       width: double.infinity,
-      height: 55,
+      height: 53,
       child: ElevatedButton(
         onPressed: saveHabit,
         style: ElevatedButton.styleFrom(
@@ -1476,18 +2464,18 @@ Widget buildHabitTypes() {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded),
+            Icon(Icons.add_rounded, size: 19),
             SizedBox(width: 8),
             Text(
               'Create Habit',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1495,5 +2483,142 @@ Widget buildHabitTypes() {
         ),
       ),
     );
+  }
+
+  void saveHabit() {
+    final name = nameController.text.trim();
+
+    if (name.isEmpty) {
+      showMessage('Please enter a habit name.');
+      return;
+    }
+
+    if ((selectedFrequency == 'Weekly' ||
+            selectedFrequency == 'Custom') &&
+        selectedDays.isEmpty) {
+      showMessage('Please select at least one habit day.');
+      return;
+    }
+
+    if (selectedFrequency == 'Monthly' && selectedMonthDates.isEmpty) {
+      showMessage('Please select at least one monthly date.');
+      return;
+    }
+
+    if (useEndDate && endDate == null) {
+      showMessage('Please select an end date.');
+      return;
+    }
+
+    if (endDate != null && endDate!.isBefore(startDate)) {
+      showMessage('End date cannot be before start date.');
+      return;
+    }
+
+    if (!useEndDate &&
+        daysController.text.trim().isNotEmpty &&
+        (int.tryParse(daysController.text.trim()) ?? 0) <= 0) {
+      showMessage('Enter a valid number of days.');
+      return;
+    }
+
+    if (selectedType == HabitType.counter ||
+        selectedType == HabitType.timer) {
+      final goal = double.tryParse(goalController.text.trim());
+      if (goal == null || goal <= 0) {
+        showMessage('Please enter a valid goal.');
+        return;
+      }
+      if (unitController.text.trim().isEmpty) {
+        showMessage('Please enter a goal unit.');
+        return;
+      }
+    }
+
+    if (selectedType == HabitType.numeric &&
+        goalController.text.trim().isNotEmpty &&
+        (double.tryParse(goalController.text.trim()) == null ||
+            double.parse(goalController.text.trim()) <= 0)) {
+      showMessage('Please enter a valid numeric target.');
+      return;
+    }
+
+    if (selectedType == HabitType.numeric &&
+        valueController.text.trim().isNotEmpty &&
+        double.tryParse(valueController.text.trim()) == null) {
+      showMessage('Please enter a valid initial value.');
+      return;
+    }
+
+    if (goalEnabled &&
+        (double.tryParse(goalTargetController.text.trim()) == null ||
+            goalUnitController.text.trim().isEmpty)) {
+      showMessage('Enter a valid optional goal and unit.');
+      return;
+    }
+
+    if (reminderEnabled && reminders.isEmpty) {
+      showMessage('Add at least one reminder.');
+      return;
+    }
+
+    final sortedMonthDates = selectedMonthDates.toList()..sort();
+
+    final habit = {
+      'name': name,
+      'description': descriptionController.text.trim(),
+      'type': typeName,
+      'category': selectedCategory,
+      'frequency': selectedFrequency,
+      'days': selectedDays.toList(),
+      'monthDates': sortedMonthDates,
+      'color': selectedColor,
+      'icon': selectedIcon.codePoint,
+      'emoji': selectedEmoji,
+      'startDate': startDate.toIso8601String(),
+      'endDate': endDate?.toIso8601String(),
+      'completionAfterDays': int.tryParse(daysController.text.trim()),
+      'priority': priority,
+      'commitment': commitmentText,
+      'subtasks': subtasks.map((item) => {
+        'name': (item['name'] as TextEditingController).text.trim(),
+        'description':
+            (item['description'] as TextEditingController).text.trim(),
+        'frequency': item['frequency'],
+        'customFrequency': item['customFrequency'],
+        'days': item['days'],
+        'monthDates': item['monthDates'],
+        'goal': item['goal'],
+        'reminderEnabled': item['reminderEnabled'],
+        'reminderTime': item['reminderTime'],
+        'reminderMessage': item['reminderMessage'],
+      }).toList(),
+      'optionalGoal': goalEnabled
+          ? {
+              'target': double.tryParse(goalTargetController.text.trim()),
+              'unit': goalUnitController.text.trim(),
+            }
+          : null,
+      'reminderEnabled': reminderEnabled,
+      'smartReminders': smartReminders,
+      'skipCompletedReminder': skipCompletedReminder,
+      'reminders': reminders,
+      'goal': selectedType == HabitType.checkOff ||
+              selectedType == HabitType.daysSince
+          ? null
+          : double.tryParse(goalController.text.trim()),
+      'unit': unitController.text.trim(),
+      'increment': double.tryParse(incrementController.text) ?? 1,
+      'timerMode': selectedType == HabitType.timer ? timerMode : null,
+      'workMinutes': workMinutes,
+      'breakMinutes': breakMinutes,
+      'pomodoroCycles': pomodoroCycles,
+      'lastResetDate': lastResetDate.toIso8601String(),
+      'initialValue': double.tryParse(valueController.text.trim()),
+      'isCompleted': false,
+      'createdAt': DateTime.now().toIso8601String(),
+    };
+
+    Navigator.pop(context, habit);
   }
 }
