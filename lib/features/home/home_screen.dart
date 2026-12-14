@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:strickly/features/todos/todos_screen.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'create_habit_screen.dart';
@@ -306,7 +307,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _bottomIndex == 0
                   ? _buildHomeContent()
-                  : _buildPlaceholder(),
+                  : _bottomIndex == 1
+                      ? const TodoScreen()
+                      : _buildPlaceholder(),
             ),
           ],
         ),
