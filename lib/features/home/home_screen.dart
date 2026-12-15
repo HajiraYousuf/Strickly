@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:strickly/features/explore/explore_screen.dart';
 import 'package:strickly/features/todos/todos_screen.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -304,13 +305,15 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _buildTopBar(),
 
-            Expanded(
-              child: _bottomIndex == 0
-                  ? _buildHomeContent()
-                  : _bottomIndex == 1
-                      ? const TodoScreen()
-                      : _buildPlaceholder(),
-            ),
+           Expanded(
+            child: _bottomIndex == 0
+                ? _buildHomeContent()
+                : _bottomIndex == 1
+                    ? const TodoScreen()
+                    : _bottomIndex == 2
+                        ? const ExploreScreen()
+                        : _buildPlaceholder(),
+          ),
           ],
         ),
       ),
