@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:strickly/features/analytics/analytics_screen.dart';
 import 'package:strickly/features/explore/explore_screen.dart';
+import 'package:strickly/features/journal/journal_screen.dart';
+import 'package:strickly/features/settings/settings_screen.dart';
 import 'package:strickly/features/todos/todos_screen.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -275,9 +277,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => Navigator.pop(context),
               ),
               ListTile(
+                leading: const Icon(Icons.book_outlined),
+                title: const Text('Journal'),
+                onTap: () {
+                  Navigator.pop(context); // Xir menu-ga
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const JournalScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.settings_outlined),
                 title: const Text('Settings'),
-                onTap: () => Navigator.pop(context),
+               onTap: () {
+                  Navigator.pop(context); // Xir menu-ga
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  );
+                },
               ),
               ListTile(
                 leading: Icon(
