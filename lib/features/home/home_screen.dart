@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:strickly/features/analytics/analytics_screen.dart';
 import 'package:strickly/features/explore/explore_screen.dart';
+import 'package:strickly/features/goals/goals_screen.dart';
 import 'package:strickly/features/journal/journal_screen.dart';
 import 'package:strickly/features/settings/settings_screen.dart';
 import 'package:strickly/features/todos/todos_screen.dart';
@@ -335,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 : _bottomIndex == 1
                     ? const TodoScreen()
                     : _bottomIndex == 2
-                        ? const ExploreScreen()
+                        ? const GoalsScreen()
                         : const AnalyticsScreen(),
           ),
           ],
